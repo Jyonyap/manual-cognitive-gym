@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Colorful Brain - Airlock</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: transparent; 
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // SCENE SETUP
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 3;
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setClearColor(0x000000, 0);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+        
+        const brainGroup = new THREE.Group();
+        scene.add(brainGroup);
+        
+        // CREATE COLORFUL BRAIN PARTICLES
+        const particleCount = 4000;
+        const geometry = new THREE.BufferGeometry();
+        const positions = [];
+        const colors = [];
+        
+        // Define 4 colors: Red, Yellow, Green, Purple
+        const colorPalette = [
+            new THREE.Color(0xff4444),  // Red
+            new THREE.Color(0xffdd44),  // Yellow
+            new THREE.Color(0x44ff88),  // Green
+            new THREE.Color(0xaa44ff)   // Purple
+        ];
+        
+        for (let i = 0; i < particleCount; i++) {
+            const side = Math.random() > 0.5 ? 1 : -1;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos((Math.random() * 2) - 1);
+            const radius = Math.cbrt(Math.random()) * 1.5;
+            
+            let x = radius * Math.sin(phi) * Math.cos(theta);
+            let y = radius * Math.sin(phi) * Math.sin(theta);
+            let z = radius * Math.cos(phi);
+            
+            // Brain shape adjustments
+            y *= 0.8;
+            z *= 1.2;
+            x += side * 0.2;
+            y += Math.cos(x * 2.0) * 0.2;
+            
+            positions.push(x, y, z);
+            
+            // Assign random color from palette
+            const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            colors.push(color.r, color.g, color.b);
+        }
+        
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        
+        const brainMat = new THREE.PointsMaterial({
+            size: 0.06,
+            vertexColors: true,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0.7
+        });
+        
+        const brainPoints = new THREE.Points(geometry, brainMat);
+        brainGroup.add(brainPoints);
+        
+        // ANIMATION
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Rotate brain
+            brainGroup.rotation.y += 0.003;
+            brainGroup.rotation.x = 0.1;
+            
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

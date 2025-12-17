@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Brain with Blinking Nodes</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #0a0a0a; 
+        }
+        #status { 
+            position: absolute; 
+            top: 10px; 
+            left: 10px; 
+            color: #888; 
+            font-family: 'Courier New', monospace; 
+            font-size: 12px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="status">Green = Manual | Red = Passenger</div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // DATA INJECTION POINT - Will be replaced by Python
+        const manualDaysData = [1, 0, 1];
+        const passengerDaysData = [0, 1, 0];
+        const datesData = [];
+        
+        // SCENE SETUP
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0a0a0a, 0.05);
+        
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 5;
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+        
+        const brainGroup = new THREE.Group();
+        scene.add(brainGroup);
+        
+        // HELPER: Get random point on brain surface
+        function getRandomBrainPoint() {
+            const side = Math.random() > 0.5 ? 1 : -1;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos((Math.random() * 0.5 + 0.5) * (Math.random() > 0.5 ? 1 : -1));
+            const radius = 1.4;
+            
+            let x = radius * Math.sin(phi) * Math.cos(theta);
+            let y = radius * Math.sin(phi) * Math.sin(theta);
+            let z = radius * Math.cos(phi);
+            
+            y *= 0.8;
+            z *= 1.2;
+            x += side * 0.2;
+            y += Math.cos(x * 2.0) * 0.2;
+            
+            return new THREE.Vector3(x, y, z);
+        }
+        
+        // CREATE ORANGE BRAIN PARTICLES
+        const particleCount = 4000;
+        const geometry = new THREE.BufferGeometry();
+        const positions = [];
+        
+        for (let i = 0; i < particleCount; i++) {
+            const side = Math.random() > 0.5 ? 1 : -1;
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos((Math.random() * 2) - 1);
+            const radius = Math.cbrt(Math.random()) * 1.5;
+            
+            let x = radius * Math.sin(phi) * Math.cos(theta);
+            let y = radius * Math.sin(phi) * Math.sin(theta);
+            let z = radius * Math.cos(phi);
+            
+            y *= 0.8;
+            z *= 1.2;
+            x += side * 0.2;
+            y += Math.cos(x * 2.0) * 0.2;
+            
+            positions.push(x, y, z);
+        }
+        
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        
+        const brainMat = new THREE.PointsMaterial({
+            color: 0x00d9ff,  // Cyan to match our theme
+            size: 0.06,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0.6
+        });
+        
+        const brainPoints = new THREE.Points(geometry, brainMat);
+        brainGroup.add(brainPoints);
+        
+        // CREATE BLINKING DOTS BASED ON DATA
+        const dotGeometry = new THREE.SphereGeometry(0.08, 12, 12);
+        const dots = [];
+        
+        // Add Manual day dots (Green)
+        for (let i = 0; i < manualDaysData.length; i++) {
+            if (manualDaysData[i] === 1) {
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: 0x4ade80, 
+                    transparent: true, 
+                    opacity: 1.0 
+                });
+                const dot = new THREE.Mesh(dotGeometry, material);
+                const pos = getRandomBrainPoint();
+                dot.position.copy(pos);
+                dot.userData = { 
+                    type: 'manual', 
+                    blinkSpeed: 3.0 + Math.random() * 2.0,
+                    blinkOffset: Math.random() * Math.PI * 2
+                };
+                brainGroup.add(dot);
+                dots.push(dot);
+            }
+        }
+        
+        // Add Passenger day dots (Red)
+        for (let i = 0; i < passengerDaysData.length; i++) {
+            if (passengerDaysData[i] === 1) {
+                const material = new THREE.MeshBasicMaterial({ 
+                    color: 0xf87171, 
+                    transparent: true, 
+                    opacity: 1.0 
+                });
+                const dot = new THREE.Mesh(dotGeometry, material);
+                const pos = getRandomBrainPoint();
+                dot.position.copy(pos);
+                dot.userData = { 
+                    type: 'passenger', 
+                    blinkSpeed: 2.5 + Math.random() * 1.5,
+                    blinkOffset: Math.random() * Math.PI * 2
+                };
+                brainGroup.add(dot);
+                dots.push(dot);
+            }
+        }
+        
+        // ANIMATION
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = Date.now() * 0.001;
+            
+            // Rotate brain
+            brainGroup.rotation.y += 0.003;
+            brainGroup.rotation.x = 0.1;
+            
+            // Blink dots
+            dots.forEach(dot => {
+                const blink = Math.sin(time * dot.userData.blinkSpeed + dot.userData.blinkOffset);
+                dot.material.opacity = (blink * 0.35) + 0.65;
+            });
+            
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
